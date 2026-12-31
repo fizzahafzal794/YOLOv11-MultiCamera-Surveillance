@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YOLOv11 Multi-Camera Security Dashboard</title>
+    <link href="https://jsdelivr.net" rel="stylesheet">
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; }
+        .card { background-color: #1e293b; border: 1px solid #334155; }
+        .feed-box { border-radius: 8px; overflow: hidden; border: 2px solid #38bdf8; }
+        .badge-alert { background-color: #ef4444; }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark px-4 border-bottom border-secondary">
+    <span class="navbar-brand fw-bold">🛡️ AI Autonomous Surveillance System (YOLOv11)</span>
+    <span class="badge {{ 'bg-success' if mongo_status else 'bg-warning text-dark' }}">
+        {{ 'MongoDB Connected (<500ms Latency)' if mongo_status else 'In-Memory Log Mode' }}
+    </span>
+</nav>
+
+<div class="container-fluid py-4 px-4">
+    <div class="row g-4">
+        <!-- Live Camera Feeds -->
+        <div class="col-lg-8">
+            <div class="card p-3">
+                <h5 class="mb-3 text-info">Live Multi-Camera MJPEG Streams</h5>
+                <div class="row g-3">
+                    {% for cam in cameras %}
+                    <div class="col-md-6">
+                        <div class="feed-box">
+                            <img src="{{ url_for('video_feed', cam_id=cam) }}" class="img-fluid w-100" alt="Camera {{ cam }}">
+                        </div>
+                        <small class="text-secondary d-block mt-1">Camera Port #{{ cam }} — Active Threat Classes: Person, Knife, Scissors, Car, Backpack</small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-Time Threat Activity Logs -->
+        <div class="col-lg-4">
+            <div class="card p-3 h-100">
+                <h5 class="mb-3 text-warning">🚨 Real-Time Threat Logs</h5>
+                <div class="table-responsive">
+                    <table class="table table-dark table-sm table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Camera</th>
+                                <th>Threat</th>
+                                <th>Conf.</th>
+                            </tr>
+                        </thead>
+                        <tbody id="log-table-body">
+                            <tr><td colspan="4" class="text-center text-muted">Monitoring streams...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function fetchLogs() {
+        try {
+            const res = await fetch('/api/logs');
+            const logs = await res.json();
+            const tbody = document.getElementById('log-table-body');
+            if (logs.length === 0) return;
+            tbody.innerHTML = logs.map(log => `
+                <tr>
+                    <td><small>${log.timestamp.split(' ')[1]}</small></td>
+                    <td><span class="badge bg-secondary">${log.camera_id}</span></td>
+                    <td><span class="badge badge-alert">${log.threat_class.toUpperCase()}</span></td>
+                    <td>${log.confidence}%</td>
+                </tr>
+            `).join('');
+        } catch (err) {
+            console.error(err);
+        }
+    }
+    setInterval(fetchLogs, 1500);
+</script>
+</body>
+</html>
